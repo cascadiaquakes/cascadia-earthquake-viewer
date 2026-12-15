@@ -14,6 +14,18 @@ const pool = new Pool({
     database: process.env.PGDATABASE || 'gis'
 });
 
+// Browser hardening headers; CloudFront fronts this API, so set them at the source too.
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+    res.set({
+        'Strict-Transport-Security': 'max-age=31536000',
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'SAMEORIGIN',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+    });
+    next();
+});
+
 // CORS middleware
 const ALLOWED_ORIGINS = [
     'https://eqcat.cascadiaquakes.org',
