@@ -35,7 +35,7 @@ services:
         - pgnet
 
   martin-eq:
-    image: ghcr.io/maplibre/martin:latest
+    image: ghcr.io/maplibre/martin:1.16.1
     container_name: martin-eq
     restart: unless-stopped
     ports:

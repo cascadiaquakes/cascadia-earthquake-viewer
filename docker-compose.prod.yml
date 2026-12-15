@@ -38,7 +38,8 @@ services:
       - pgnet
 
   martin-eq:
-    image: ghcr.io/maplibre/martin:latest
+    # Pinned: martin 2.x requires PostGIS >= 3.5 and postgis-eq is on 3.4.
+    image: ghcr.io/maplibre/martin:1.16.1
     container_name: martin-eq
     restart: unless-stopped
     ports:
