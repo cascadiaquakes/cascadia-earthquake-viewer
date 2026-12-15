@@ -18,7 +18,7 @@ concurrency:
 env:
   AWS_REGION: us-west-2
   ECR_REPO: eq-api
-  EC2_INSTANCE_ID: i-01f4ed3c781a23aea
+  EC2_NAME_TAG: EarthquakeStack/BackendInstance
 
 jobs:
   deploy:
@@ -64,6 +64,16 @@ jobs:
       # ── Deploy to EC2 via SSM ─────────────────────────────────
       - name: Deploy to EC2
         run: |
+          # The instance is replaced from time to time, so resolve it by tag instead of pinning an id.
+          EC2_INSTANCE_ID=$(aws ec2 describe-instances \
+            --filters "Name=tag:Name,Values=$EC2_NAME_TAG" "Name=instance-state-name,Values=running" \
+            --query 'Reservations[].Instances[].InstanceId' --output text)
+          if [ -z "$EC2_INSTANCE_ID" ] || [ "$EC2_INSTANCE_ID" = "None" ]; then
+            echo "::error::no running instance tagged $EC2_NAME_TAG"
+            exit 1
+          fi
+          echo "Deploying to $EC2_INSTANCE_ID"
+
           COMMAND_ID=$(aws ssm send-command \
             --instance-ids "$EC2_INSTANCE_ID" \
             --document-name "AWS-RunShellScript" \
