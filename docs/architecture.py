@@ -61,7 +61,7 @@ with Diagram("", filename=OUT, show=False, direction="LR", graph_attr=GRAPH, nod
             db = PostgreSQL("PostGIS 16 / 3.4\npostgis-eq\nno public port")
 
         ecr = EC2ContainerRegistry("ECR\neq-api image")
-        dumps = SimpleStorageServiceS3Bucket("S3 backups\npg_dump files")
+        dumps = SimpleStorageServiceS3Bucket("S3 backups\nnewest 14 dumps")
 
     gha = GithubActions("GitHub Actions\nmanual prod deploys")
 
@@ -78,5 +78,5 @@ with Diagram("", filename=OUT, show=False, direction="LR", graph_attr=GRAPH, nod
                 labeldistance="8", labelangle="-50") >> ecr
     ecr >> dep("pull and restart") >> api
 
-    db >> bak("pg_dump") >> dumps
+    db >> bak("nightly pg_dump") >> dumps
     dumps >> bak("restore on a new instance") >> db
