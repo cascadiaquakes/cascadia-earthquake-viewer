@@ -1,4 +1,5 @@
 import { sourceFeatures } from './sourceData.js';
+import { island } from './island.js';
 // Catalog color palette for overlays - LIMITED TO 1
 const OVERLAY_COLORS = [
     { stroke: '#3b82f6', fill: 'rgba(59, 130, 246, 0.3)' },  // Blue
@@ -47,7 +48,11 @@ export function initCompareMode(map, catalogsData) {
             const checkbox = item.querySelector('input');
             checkbox.addEventListener('change', async (e) => {
                 if (e.target.checked) {
-                    await addOverlayCatalog(map, catalog.catalog_id, colorIndex);
+                    await addOverlayCatalog(map, catalog.catalog_id, colorIndex).catch((error) => {
+                        // Without this a failed request would leave the spinner up for good.
+                        island.fail('Could not add comparison catalog');
+                        throw error;
+                    });
                 } else {
                     removeOverlayCatalog(map, catalog.catalog_id);
                 }
@@ -177,6 +182,7 @@ export function initCompareMode(map, catalogsData) {
         
         // Load earthquake data (limited to 10k) - only if not already cached
         if (!overlayData.has(catalogId)) {
+            island.loading('Adding comparison catalog');
             const response = await fetch(`/api/earthquakes?catalog=${catalogId}&limit=10000`);
             const data = await response.json();
             
@@ -199,6 +205,13 @@ export function initCompareMode(map, catalogsData) {
             };
             
             overlayData.set(catalogId, geojson);
+            const added = geojson.features.length.toLocaleString();
+            island.done(`${added} events added`, {
+                title: 'Comparison catalog',
+                value: added,
+                unit: 'events added',
+                note: geojson.features.length >= 10000 ? 'Comparison shows up to 10,000 events per catalog.' : undefined,
+            });
         }
         
         const geojson = overlayData.get(catalogId);

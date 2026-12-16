@@ -9,17 +9,21 @@ import { BASEMAPS } from './src/mapStyles.js';
 import { initCompareMode } from './src/compareMode.js';
 import { initFaultOverlay, setFaultsVisible } from './src/faultOverlay.js';
 import { sourceFeatures } from './src/sourceData.js';
+import { island } from './src/island.js';
 // pinned to v0.1 review snapshot; do not retarget to main
 const CFM_TRACE_URL_2D = 'https://raw.githubusercontent.com/cascadiaquakes/CRESCENT-CFM/stable/crescent_cfm_files/crescent_cfm_crustal_traces.geojson';
 
 
 /* Show/hide loading indicator */
-export function showLoading() {
+export function showLoading(text = 'Loading earthquakes') {
     document.getElementById('loading-overlay').classList.add('active');
+    island.loading(text);
 }
 
 export function hideLoading() {
     document.getElementById('loading-overlay').classList.remove('active');
+    // A load that reported its own result has already replaced the spinner.
+    if (island.busy) island.hide();
 }
 
 /* -------------------------------------------------------
@@ -331,6 +335,7 @@ window.switchMapStyle = function(basemapKey, basemapConfig) {
 
 export async function loadEarthquakes(catalogId = 1, limit = 50000) {
     showLoading();
+    const started = performance.now();
     
     // Close any open popups when loading new data
     const existingPopups = document.getElementsByClassName('maplibregl-popup');
@@ -343,6 +348,19 @@ export async function loadEarthquakes(catalogId = 1, limit = 50000) {
             getApiUrl(`/api/earthquakes?catalog=${catalogId}&limit=${limit}`)
         );
         const data = await response.json();
+
+        const count = data.earthquakes.length.toLocaleString();
+        const label = document.getElementById('catalog-select')?.selectedOptions[0]?.textContent.trim() || 'Earthquake catalog';
+        const [name, region] = label.split(/\s+[\u2014\u2013-]+\s+/, 2);
+        const outcome = data.earthquakes.length >= limit
+            ? `showing the first ${limit.toLocaleString()}`
+            : `loaded in ${((performance.now() - started) / 1000).toFixed(1)} s`;
+        island.done(`${count} events`, {
+            title: name,
+            value: count,
+            unit: 'events',
+            note: region ? `${region}, ${outcome}` : outcome[0].toUpperCase() + outcome.slice(1),
+        });
 
         return {
             type: 'FeatureCollection',
@@ -367,6 +385,7 @@ export async function loadEarthquakes(catalogId = 1, limit = 50000) {
             }))
         };
     } catch {
+        island.fail('Could not load earthquakes');
         return null;
     } finally {
         hideLoading();
@@ -886,6 +905,13 @@ function downloadAsGeoJSON(features) {
     a.href = URL.createObjectURL(blob);
     a.download = `cascadia-earthquakes-${new Date().toISOString().split('T')[0]}.geojson`;
     a.click();
+    reportExport('GeoJSON', a.download, features.length, blob.size);
+}
+
+/* Confirm an export in the status pill: the browser saves the file without any sign of its own. */
+function reportExport(kind, filename, events, bytes) {
+    const size = bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1e3))} KB`;
+    island.done(`${kind} saved`, { title: filename, value: events.toLocaleString(), unit: 'events exported', note: size });
 }
 
 function downloadAsCSV(features) {
@@ -921,6 +947,7 @@ function downloadAsCSV(features) {
     a.href = URL.createObjectURL(blob);
     a.download = `cascadia-earthquakes-${new Date().toISOString().split('T')[0]}.csv`;
     a.click();
+    reportExport('CSV', a.download, features.length, blob.size);
 }
 
 // Fault toggle button

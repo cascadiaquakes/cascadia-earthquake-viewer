@@ -1,5 +1,6 @@
 import noUiSlider from 'nouislider';
 import { showLoading, hideLoading } from '../main.js';
+import { island } from './island.js';
 import { getApiUrl } from './config.js';
 
 let currentFilters = {
@@ -258,7 +259,7 @@ function clearSpatialBounds(map) {
 }
 
 async function applyFiltersToMap(map, filters) {
-    showLoading();
+    showLoading('Applying filters');
     
     // Auto-swap lat/lon if reversed (and update inputs permanently)
     if (filters.minLat && filters.maxLat && filters.minLat > filters.maxLat) {
@@ -344,6 +345,15 @@ async function applyFiltersToMap(map, filters) {
         
         map.getSource('earthquakes').setData(geojson);
         console.log(`✅ Loaded ${data.earthquakes.length} filtered earthquakes`);
+        const count = data.earthquakes.length.toLocaleString();
+        // At the request limit the true number of matches is unknown, so do not call it a match count.
+        const capped = data.earthquakes.length >= 50000;
+        island.done(capped ? `${count} events shown` : `${count} events match`, {
+            title: 'Filtered view',
+            value: count,
+            unit: capped ? 'events shown' : 'events match',
+            note: capped ? 'Limit reached. Narrow the filters to see every match.' : undefined,
+        });
         
         // Update analytics with filtered data
         if (window.updateAnalytics) {
@@ -352,6 +362,7 @@ async function applyFiltersToMap(map, filters) {
         
     } catch (error) {
         console.error('❌ Error fetching filtered data:', error);
+        island.fail('Could not apply filters');
     } finally {
         hideLoading();
     }
