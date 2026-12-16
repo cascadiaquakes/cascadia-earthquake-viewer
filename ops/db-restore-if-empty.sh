@@ -1,7 +1,9 @@
 #!/bin/bash
 # A new instance starts with an empty database. Restore the newest dump from S3, then restart the services that read it.
 # Does nothing when the database already has events. DB can be overridden to test against a scratch database.
-# Trust: the dump comes from a private bucket prefix that only this instance's role and account admins can write.
+# Trust: the dump is restored as the database superuser, so it is only as trustworthy as write access to the
+# bucket prefix. That is this instance's role plus any admin principal in the account, the deploy role included.
+# Those principals can already run commands on this instance, so the dump grants them nothing new.
 set -euo pipefail
 
 S3=s3://crescent-react-hosting/temp
