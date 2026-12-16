@@ -8,6 +8,7 @@ import { LayersControl } from './src/controls/LayersControl.js';
 import { BASEMAPS } from './src/mapStyles.js';
 import { initCompareMode } from './src/compareMode.js';
 import { initFaultOverlay, setFaultsVisible } from './src/faultOverlay.js';
+import { sourceFeatures } from './src/sourceData.js';
 // pinned to v0.1 review snapshot; do not retarget to main
 const CFM_TRACE_URL_2D = 'https://raw.githubusercontent.com/cascadiaquakes/CRESCENT-CFM/stable/crescent_cfm_files/crescent_cfm_crustal_traces.geojson';
 
@@ -432,8 +433,8 @@ function initDepthSettings() {
         customInputs.classList.remove('active');
         // Re-apply auto depth scale
         const source = map.getSource('earthquakes');
-        if (source && source._data && source._data.features) {
-            updateDepthScale(source._data.features);
+        if (sourceFeatures(source)) {
+            updateDepthScale(sourceFeatures(source));
         }
     });
     
@@ -479,8 +480,8 @@ function initDepthSettings() {
         autoRadio.checked = true;
         customInputs.classList.remove('active');
         const source = map.getSource('earthquakes');
-        if (source && source._data && source._data.features) {
-            updateDepthScale(source._data.features);
+        if (sourceFeatures(source)) {
+            updateDepthScale(sourceFeatures(source));
         }
         settingsPanel.classList.remove('active');
     });
@@ -849,12 +850,12 @@ map.on('load', async () => {
 ------------------------------------------------------- */
 window.downloadFilteredData = function (format) {
     const source = map.getSource('earthquakes');
-    if (!source || !source._data || !source._data.features) {
+    if (!sourceFeatures(source)) {
         alert('No earthquake data loaded.');
         return;
     }
     
-    const features = source._data.features;
+    const features = sourceFeatures(source);
     
     if (!features.length) {
         alert('No earthquakes in current dataset.');

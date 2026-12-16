@@ -1,3 +1,4 @@
+import { sourceFeatures } from './sourceData.js';
 // Catalog color palette for overlays - LIMITED TO 1
 const OVERLAY_COLORS = [
     { stroke: '#3b82f6', fill: 'rgba(59, 130, 246, 0.3)' },  // Blue
@@ -102,8 +103,8 @@ export function initCompareMode(map, catalogsData) {
             
             // Reset analytics to primary only
             const source = map.getSource('earthquakes');
-            if (source && source._data && source._data.features && window.updateAnalytics) {
-                window.updateAnalytics(source._data.features, []);
+            if (sourceFeatures(source) && window.updateAnalytics) {
+                window.updateAnalytics(sourceFeatures(source), []);
             }
         }
     });
@@ -256,9 +257,9 @@ export function initCompareMode(map, catalogsData) {
     // Update analytics with overlay data
     function updateAnalyticsWithOverlays() {
         const source = map.getSource('earthquakes');
-        if (!source || !source._data || !source._data.features) return;
+        if (!sourceFeatures(source)) return;
         
-        const primaryFeatures = source._data.features;
+        const primaryFeatures = sourceFeatures(source);
         
         // Build overlay catalog data for analytics
         const overlayCatalogs = [];
