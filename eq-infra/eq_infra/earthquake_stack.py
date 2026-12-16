@@ -145,7 +145,9 @@ class EarthquakeStack(Stack):
                 ec2.InstanceClass.BURSTABLE3,
                 ec2.InstanceSize.LARGE,
             ),
-            machine_image=ec2.MachineImage.latest_amazon_linux2023(),
+            # Pinned: a new 'latest' image replaces the instance and wipes the database on its root disk.
+            # Bump deliberately, after taking a dump (see CICD_SETUP.md, Database Recovery).
+            machine_image=ec2.MachineImage.generic_linux({"us-west-2": "ami-09233953b3b64def8"}),
             security_group=backend_sg,
             role=backend_role,
             user_data=user_data,
