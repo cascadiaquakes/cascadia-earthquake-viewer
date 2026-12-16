@@ -73,7 +73,9 @@ with Diagram("", filename=OUT, show=False, direction="LR", graph_attr=GRAPH, nod
     api >> req("SQL") >> db
 
     gha >> dep("build bundle, sync") >> site
-    gha >> dep("build + push image") >> ecr
+    # Label sits at the ECR end so it is not read as part of the user request arrow it crosses.
+    gha >> Edge(headlabel="build + push image  ", color=DEP, fontcolor=DEP, style="dashed", constraint="false",
+                labeldistance="8", labelangle="-50") >> ecr
     ecr >> dep("pull and restart") >> api
 
     db >> bak("pg_dump") >> dumps
