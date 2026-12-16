@@ -119,6 +119,29 @@ All catalogs include peer-reviewed publication DOI links accessible in the viewe
 
 ---
 
+## Architecture Overview
+
+![Architecture](docs/architecture.png)
+
+CloudFront at `eqcat.cascadiaquakes.org` fans out to three origins by path:
+
+| Path | Origin | Caching |
+|------|--------|---------|
+| `/*` | S3 `crescent-react-hosting` (static Vite bundle) | Cached |
+| `/api/*` | `api-eq` on EC2, port 3002 | Disabled |
+| `/tiles_zxy/*` | `martin-eq` on EC2, port 3000 | Disabled |
+
+The backend is a single `t3.large` in a public subnet running three containers under Docker Compose on a private bridge network. `postgis-eq` exposes no ports and is reachable only by the other two containers. The `api-eq` image is pulled from ECR on boot. Martin comes from the public MapLibre image, pinned to a release that supports the PostGIS version in use.
+
+Database state is not managed by CDK. The data lives on the instance's root disk, so a fresh instance starts with an empty database and must be restored from the latest `pg_dump` in `s3://crescent-react-hosting/temp/`. See [CICD_SETUP.md](CICD_SETUP.md) under Database Recovery. The base image is pinned in the stack so an infrastructure deploy does not replace the instance by surprise. Take a new dump whenever a catalog is added.
+
+The diagram is generated from [docs/architecture.py](docs/architecture.py). To regenerate after an infrastructure change:
+
+```bash
+pip install diagrams          # also needs the Graphviz `dot` binary on PATH
+python docs/architecture.py   # writes docs/architecture.png
+```
+
 ## Running Locally
 
 ### Prerequisites
