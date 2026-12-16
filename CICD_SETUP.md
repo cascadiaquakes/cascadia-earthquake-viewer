@@ -91,18 +91,26 @@ git checkout -b feature/my-change
 
 ## Database Recovery
 
-If the EC2 instance is replaced (e.g., CDK redeploys with user data changes), restore the database:
+The database lives on the backend instance's root disk, so a replaced instance starts empty. Two scripts in `ops/` cover that:
+
+- `ops/db-backup.sh` dumps the database to `s3://crescent-react-hosting/temp/nightly/` every night at 09:00 UTC from a systemd timer and keeps the newest 14 dumps. It refuses to run against an empty database.
+- `ops/db-restore-if-empty.sh` restores the newest nightly dump when the database has no events, then restarts the API and tile server. It does nothing when the database already has data.
+
+User data runs `ops/install.sh` on a new instance, which sets up the timer and runs the restore, so a replaced instance recovers on its own.
+
+After adding or changing a catalog, take a dump right away instead of waiting for the night:
 
 ```bash
 aws ssm start-session --target <instance-id>
-sudo su - ec2-user
-cd ~/cascadia-earthquake-viewer
-aws ecr get-login-password --region us-west-2 | docker login --username AWS --password-stdin 818214664804.dkr.ecr.us-west-2.amazonaws.com
-docker-compose -f docker-compose.prod.yml up -d
-aws s3 cp s3://crescent-react-hosting/temp/gis_FINAL_jun11_2026.dump /tmp/
-docker cp /tmp/gis_FINAL_jun11_2026.dump postgis-eq:/tmp/
-docker exec postgis-eq pg_restore -U postgres -d gis --clean --no-owner /tmp/gis_FINAL_jun11_2026.dump
-docker-compose -f docker-compose.prod.yml restart api-eq martin-eq
+sudo bash /home/ec2-user/cascadia-earthquake-viewer/ops/db-backup.sh
 ```
+
+The restore script can also be run by hand on an instance whose database is empty:
+
+```bash
+sudo bash /home/ec2-user/cascadia-earthquake-viewer/ops/db-restore-if-empty.sh
+```
+
+Check the timer with `systemctl list-timers eq-db-backup.timer` and the last run with `journalctl -u eq-db-backup.service -n 20`.
 
 Verify: `docker exec postgis-eq psql -U postgres -d gis -c "SELECT catalog_id, COUNT(*) FROM earthquake.events GROUP BY catalog_id;"`
