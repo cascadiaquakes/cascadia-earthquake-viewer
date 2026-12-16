@@ -109,13 +109,15 @@ All catalogs include peer-reviewed publication DOI links accessible in the viewe
 
 | Component | Technology | Version |
 |-----------|-----------|---------|
-| Frontend Build | Vite | 7.2.2 |
-| 2D Mapping | MapLibre GL JS | 5.0.0 |
+| Frontend Build | Vite | 7.3 |
+| 2D Mapping | MapLibre GL JS | 5.24 |
 | 3D Visualization | CesiumJS | Latest |
 | Backend API | Node.js + Express | 18+ |
 | Database | PostgreSQL + PostGIS | 16 / 3.4 |
-| Tile Server | Martin | 0.14.0 |
+| Tile Server | Martin | 1.16.1 (pinned) |
 | Container Platform | Docker Compose | Latest |
+| Infrastructure | AWS CDK (Python) | 2 |
+| Hosting | S3 + CloudFront | n/a |
 
 ---
 
