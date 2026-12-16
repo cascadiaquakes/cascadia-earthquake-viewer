@@ -1,6 +1,7 @@
 #!/bin/bash
 # A new instance starts with an empty database. Restore the newest dump from S3, then restart the services that read it.
 # Does nothing when the database already has events. DB can be overridden to test against a scratch database.
+# Trust: the dump comes from a private bucket prefix that only this instance's role and account admins can write.
 set -euo pipefail
 
 S3=s3://crescent-react-hosting/temp
@@ -10,7 +11,7 @@ count() { docker exec postgis-eq psql -U postgres -d "$DB" -Atc "select count(*)
 for _ in $(seq 1 30); do docker exec postgis-eq pg_isready -U postgres -q && break; sleep 5; done
 if [ "$(count)" -gt 0 ]; then echo "database $DB has data, nothing to restore"; exit 0; fi
 
-key=$(aws s3 ls "$S3/nightly/" | awk '{print $4}' | { grep -E '^gis_[0-9]{8}\.dump$' || true; } | sort | tail -1)
+key=$(aws s3 ls "$S3/nightly/" | awk -v today="$(date -u +%Y%m%d)" '$4 ~ /^gis_[0-9]{8}\.dump$/ && substr($4, 5, 8) <= today {print $4}' | sort | tail -1)
 # Fallback is the last manual dump, from before the nightly job existed.
 if [ -n "$key" ]; then src="$S3/nightly/$key"; else src="$S3/gis_FINAL_jun11_2026.dump"; fi
 

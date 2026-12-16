@@ -14,6 +14,6 @@ docker exec postgis-eq pg_dump -U postgres -d gis -Fc > "/tmp/$f"
 aws s3 cp "/tmp/$f" "$S3/$f" --no-progress
 rm -f "/tmp/$f"
 
-aws s3 ls "$S3/" | awk '{print $4}' | { grep -E '^gis_[0-9]{8}\.dump$' || true; } | sort | head -n -"$KEEP" |
+aws s3 ls "$S3/" | awk -v today="$(date -u +%Y%m%d)" '$4 ~ /^gis_[0-9]{8}\.dump$/ && substr($4, 5, 8) <= today {print $4}' | sort | head -n -"$KEEP" |
     while read -r old; do aws s3 rm "$S3/$old"; done
 echo "backed up $n events to $S3/$f"

@@ -124,13 +124,12 @@ class EarthquakeStack(Stack):
             # Start Docker Compose services using production compose.
             #
             # NOTE on database state: the postgis-eq container starts with an
-            # empty database. On a fresh instance the operator must restore
-            # from the latest pg_dump in s3://crescent-react-hosting/temp/
-            # (see CICD_SETUP.md "Database Recovery"). We deliberately do NOT
-            # auto-restore from user-data: a CDK deploy that triggers instance
-            # replacement should not silently wipe any in-flight catalog
-            # additions that haven't been dumped yet.
+            # empty database. ops/install.sh restores the newest dump from
+            # s3://crescent-react-hosting/temp/nightly/ when the database is
+            # empty and sets up the nightly dump (see CICD_SETUP.md
+            # "Database Recovery").
             "sudo -u ec2-user /usr/local/bin/docker-compose -f docker-compose.prod.yml up -d",
+            "bash /home/ec2-user/cascadia-earthquake-viewer/ops/install.sh",
 
             # Log deployment completion
             "echo 'Deployment complete' > /home/ec2-user/deployment.log",
